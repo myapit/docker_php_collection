@@ -1,0 +1,46 @@
+services:
+  php84usm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: php84usm-custom:latest
+    container_name: php84usm
+
+    volumes:
+      - ./php.ini:/usr/local/etc/php/conf.d/99-custom.ini:ro
+      - ./www.conf:/usr/local/etc/php-fpm.d/zz-custom.conf:ro
+
+      - /home/unitweb/wwwusm:/home/unitweb/wwwusm
+
+        #- ./zz-dokcer.conf:/usr/local/etc/php-fpm.d/zz-dokcer.conf:ro
+
+        #- ./php.ini:/usr/local/etc/php/php.ini:ro
+
+      - /etc/localtime:/etc/localtime:ro
+
+      - ./restricted_access.ini:/usr/local/etc/php/conf.d/restricted_access.ini:ro
+
+    environment:
+      TZ: Asia/Kuala_Lumpur
+      PHP_JIT: "1"
+
+    networks:
+      php_network:
+        ipv4_address: 10.10.20.194
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "php-fpm -t >/dev/null 2>&1 || exit 1"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+networks:
+  php_network:
+    external: true
+    name: my-network
