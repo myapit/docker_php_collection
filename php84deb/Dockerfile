@@ -1,40 +1,74 @@
-services:
-  php84all:
-    build:
-      context: .
-      dockerfile: Dockerfile
+FROM php:8.4-fpm-bookworm
 
-    image: php84usm-custom:latest
-    container_name: php84all
+ENV TZ=Asia/Kuala_Lumpur
+ENV DEBIAN_FRONTEND=noninteractive
 
-    volumes:
-      - ./php.ini:/usr/local/etc/php/conf.d/99-custom.ini:ro
-      - ./www.conf:/usr/local/etc/php-fpm.d/zz-custom.conf:ro
-      - /var/www/html:/var/www/html
-      - /etc/localtime:/etc/localtime:ro
-      - ./restricted_access.ini:/usr/local/etc/php/conf.d/restricted_access.ini:ro
-      - ./php_uname_stub.php:/usr/local/etc/php/php_uname_stub.php:ro
+RUN groupmod -g 1000 www-data \
+    && usermod -u 1000 -g 1000 www-data
 
-    environment:
-      TZ: Asia/Kuala_Lumpur
-      PHP_JIT: "1"
+# System dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    unzip \
+    zip \
+    gnupg \
+    lsb-release \
+    && rm -rf /var/lib/apt/lists/*
 
-    networks:
-      php_network:
-        ipv4_address: 10.10.20.184
+# PHP extension installer
+COPY --from=mlocati/php-extension-installer:latest \
+    /usr/bin/install-php-extensions \
+    /usr/local/bin/
 
-    restart: unless-stopped
+# Standard PHP extensions
+RUN install-php-extensions \
+    bcmath \
+    bz2 \
+    calendar \
+    exif \
+    gd \
+    gettext \
+    intl \
+    ldap \
+    mysqli \
+    pdo_mysql \
+    pdo_sqlite \
+    soap \
+    xsl \
+    zip
 
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - "php-fpm -t >/dev/null 2>&1 || exit 1"
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
+# PECL and additional extensions
+RUN install-php-extensions \
+    imagick \
+    imap \
+    memcached \
+    mongodb \
+    redis \
+    uploadprogress \
+    xmlrpc
 
-networks:
-  php_network:
-    external: true
-    name: my-network
+# Microsoft ODBC Driver 18
+RUN set -eux; \
+    . /etc/os-release; \
+    curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
+      | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg; \
+    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/debian/12/prod bookworm main" \
+      > /etc/apt/sources.list.d/microsoft-prod.list; \
+    apt-get update; \
+    ACCEPT_EULA=Y apt-get install -y --no-install-recommends \
+      msodbcsql18 \
+      unixodbc-dev; \
+    rm -rf /var/lib/apt/lists/*
+
+# Microsoft PHP SQL Server drivers
+# Use 5.13.x PECL release for this build method.
+RUN pecl install sqlsrv-5.13.0 pdo_sqlsrv-5.13.0 \
+    && docker-php-ext-enable sqlsrv pdo_sqlsrv
+
+WORKDIR /var/www/html
+
+EXPOSE 9000
+
+CMD ["php-fpm"]
