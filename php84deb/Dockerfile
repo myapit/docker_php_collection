@@ -67,6 +67,14 @@ RUN set -eux; \
 RUN pecl install sqlsrv-5.13.0 pdo_sqlsrv-5.13.0 \
     && docker-php-ext-enable sqlsrv pdo_sqlsrv
 
+
+# Buang build tools & downloader dari runtime
+RUN apt-get purge -y --auto-remove git curl gnupg lsb-release unzip zip \
+        gcc g++ make autoconf pkg-config dpkg-dev libc6-dev 2>/dev/null || true; \
+    rm -rf /var/lib/apt/lists/* /usr/local/bin/install-php-extensions /usr/src/php*; \
+    rm -f /usr/bin/wget /usr/bin/nc* /usr/bin/perl* /usr/bin/python3* 2>/dev/null || true
+
+
 WORKDIR /var/www/html
 
 EXPOSE 9000
