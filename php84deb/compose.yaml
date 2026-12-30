@@ -3,14 +3,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-
-    image: php84usm-custom:latest
     container_name: php84all
 
     volumes:
       - ./php.ini:/usr/local/etc/php/conf.d/99-custom.ini:ro
       - ./www.conf:/usr/local/etc/php-fpm.d/zz-custom.conf:ro
-      - /var/www/html:/var/www/html
+      - webroot:/var/www/html
       - /etc/localtime:/etc/localtime:ro
       - ./restricted_access.ini:/usr/local/etc/php/conf.d/restricted_access.ini:ro
       - ./php_uname_stub.php:/usr/local/etc/php/php_uname_stub.php:ro
@@ -19,6 +17,22 @@ services:
       TZ: Asia/Kuala_Lumpur
       PHP_JIT: "1"
 
+    tmpfs:
+      - /tmp:size=100M,mode=1777,noexec,nosuid,nodev
+      - /var/run:size=50M,mode=755,noexec,nosuid,nodev
+    read_only: true
+
+    user: "www-data:www-data"
+
+    security_opt:
+      - no-new-privileges:true
+      # guna seccomp default Docker (lebih ketat)
+
+    cap_drop:
+      - ALL
+
+    pids_limit: 1024
+
     networks:
       php_network:
         ipv4_address: 10.10.20.184
@@ -26,13 +40,19 @@ services:
     restart: unless-stopped
 
     healthcheck:
-      test:
-        - CMD-SHELL
-        - "php-fpm -t >/dev/null 2>&1 || exit 1"
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1 || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 30s
+
+volumes:
+  webroot:
+    driver: local
+    driver_opts:
+      type: none
+      device: /var/www/html
+      o: "bind,noexec,nosuid,nodev"
 
 networks:
   php_network:
