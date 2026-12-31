@@ -75,6 +75,8 @@ RUN apt-get purge -y --auto-remove git curl gnupg lsb-release unzip zip \
     rm -f /usr/bin/wget /usr/bin/nc* /usr/bin/perl* /usr/bin/python3* 2>/dev/null || true
 
 
+RUN rm -f /usr/bin/sh /usr/bin/dash /usr/bin/bash /usr/bin/perl* /usr/bin/curl /usr/bin/wget
+
 WORKDIR /var/www/html
 
 EXPOSE 9000
