@@ -39,8 +39,11 @@ services:
 
     restart: unless-stopped
 
+    entrypoint: ["php-fpm"]                     # FIXED indent (4 spaces)
+    command: []
+
     healthcheck:
-      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1 || exit 1"]
+      test: ["CMD", "php-fpm", "-t"]
       interval: 30s
       timeout: 10s
       retries: 3
